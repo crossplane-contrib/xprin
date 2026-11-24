@@ -395,6 +395,17 @@ func (r *Runner) runCrossplaneRender(env *testCaseEnv, testCase api.TestCase, ne
 		}
 	}
 
+	// Everything above prepares the XR, and runs as always. With options.skip-render, it is what validate checks
+	env.inputXR = inputXR
+
+	if testCase.Options.IsSkipRender() {
+		if r.Debug {
+			r.debug.Printf("Skipped render command because of options.skip-render\n")
+		}
+
+		return nil
+	}
+
 	renderArgs := make([]string, 0, len(r.Render)+4)
 
 	renderArgs = append(renderArgs, r.Render...)
@@ -585,7 +596,13 @@ func (r *Runner) runCrossplaneValidate(env *testCaseEnv, testCase api.TestCase, 
 			validateArgs = append(validateArgs, "--crossplane-image=xpkg.crossplane.io/crossplane/crossplane:"+r.CrossplaneVersion)
 		}
 
-		validateArgs = append(validateArgs, filepath.Join(env.inputsDir, "crds"), result.Outputs.RenderPath())
+		// With options.skip-render, what is validated is the XR that would have been rendered: nothing was
+		validated := result.Outputs.RenderPath()
+		if testCase.Options.IsSkipRender() {
+			validated = env.inputXR
+		}
+
+		validateArgs = append(validateArgs, filepath.Join(env.inputsDir, "crds"), validated)
 		// Run crossplane beta validate command
 		if r.Debug {
 			r.debug.Printf("Running validate command: %s %s\n", r.Dependencies["crossplane"], strings.Join(validateArgs, " "))

@@ -1483,21 +1483,62 @@ ok	examples/mytests/8_options/example1_skip_xprin.yaml	0.422s
 
 </details>
 
-### Example 2: Skip validate
+### Example 2: Skip render
 
-**File**: [`mytests/8_options/example2_skip_validate_xprin.yaml`](mytests/8_options/example2_skip_validate_xprin.yaml)
+**File**: [`mytests/8_options/example2_skip_render_xprin.yaml`](mytests/8_options/example2_skip_render_xprin.yaml)
 
-A test case with `options.skip-validate: true` does not validate, even with `inputs.crds`. The XR of this one is not valid for its XRD: validate would fail it, and without validate the render, the hooks and the assertions decide. An `assertions.errors` with `phase: validate` cannot be met with it: that assertion is reported as an error (`[!]`) and fails the test case, because there is no validate to fail.
+A test case with `options.skip-render: true` does not render: validate checks the XR that would be rendered against `inputs.crds`. That is its XR (`inputs.xr`), or the one its claim is converted to, patched, as always. It is how to check what an XRD rejects when the composition would refuse the XR first. See [Options](../docs/how-it-works.md#options) for what it cannot be used with.
 
 ```bash
-xprin test examples/mytests/8_options/example2_skip_validate_xprin.yaml -v --show-all
+xprin test examples/mytests/8_options/example2_skip_render_xprin.yaml -v --show-all
 ```
 
 <details>
 <summary><strong>Output</strong></summary>
 
 ```
-➜ xprin test examples/mytests/8_options/example2_skip_validate_xprin.yaml -v --show-all
+➜ xprin test examples/mytests/8_options/example2_skip_render_xprin.yaml -v --show-all
+=== RUN   A valid XR passes validate
+--- PASS: A valid XR passes validate (0.71s)
+    Validate:
+        [✓] aws.example.com/v1, Kind=XAWSInfrastructure, platform-aws validated successfully
+        Total 1 resources: 0 missing schemas, 1 success cases, 0 failure cases
+=== RUN   An XR that its XRD rejects is expected to fail validate
+--- PASS: An XR that its XRD rejects is expected to fail validate (0.72s)
+    Validate:
+        [x] schema validation error aws.example.com/v1, Kind=XAWSInfrastructure, platform-aws : spec.sshPublicKey: Unsupported value: "prod_ssh_key": supported values: "qa_ssh_key"
+        Total 1 resources: 0 missing schemas, 0 success cases, 1 failure cases
+        crossplane: error: could not validate all resources
+    Assertions:
+        [✓] Validate fails: validate failed
+        [✓] It fails because of the SSH key: validate failed, and its output contains "spec.sshPublicKey: Unsupported value: \"prod_ssh_key\""
+        Total: 2 assertions, 2 successful, 0 failed, 0 errors
+=== RUN   A claim is converted to an XR, patched, and validate checks the XR
+--- PASS: A claim is converted to an XR, patched, and validate checks the XR (0.72s)
+    Validate:
+        [✓] aws.example.com/v1, Kind=XAWSInfrastructure, platform-aws-vx575 validated successfully
+        Total 1 resources: 0 missing schemas, 1 success cases, 0 failure cases
+PASS
+ok	examples/mytests/8_options/example2_skip_render_xprin.yaml	1.426s
+```
+
+</details>
+
+### Example 3: Skip validate
+
+**File**: [`mytests/8_options/example3_skip_validate_xprin.yaml`](mytests/8_options/example3_skip_validate_xprin.yaml)
+
+A test case with `options.skip-validate: true` does not validate, even with `inputs.crds`. The XR of this one is not valid for its XRD: validate would fail it, and without validate the render, the hooks and the assertions decide. An `assertions.errors` with `phase: validate` cannot be met with it: that assertion is reported as an error (`[!]`) and fails the test case, because there is no validate to fail.
+
+```bash
+xprin test examples/mytests/8_options/example3_skip_validate_xprin.yaml -v --show-all
+```
+
+<details>
+<summary><strong>Output</strong></summary>
+
+```
+➜ xprin test examples/mytests/8_options/example3_skip_validate_xprin.yaml -v --show-all
 === RUN   Validate does not run
 --- PASS: Validate does not run (0.41s)
     Pre-test Hooks:
@@ -1513,7 +1554,7 @@ xprin test examples/mytests/8_options/example2_skip_validate_xprin.yaml -v --sho
         [✓] Post-test hook
             runs
 PASS
-ok	examples/mytests/8_options/example2_skip_validate_xprin.yaml	0.412s
+ok	examples/mytests/8_options/example3_skip_validate_xprin.yaml	0.412s
 ```
 
 </details>

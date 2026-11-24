@@ -53,10 +53,18 @@ ok	examples/mytests/7_show_all/example1_used_in_readme_xprin.yaml	X.XXXs
 --- SKIP: Needs the skipped one (X.XXXs)
 PASS
 ok	examples/mytests/8_options/example1_skip_xprin.yaml	X.XXXs
+=== RUN   A valid XR passes validate
+--- SKIP: A valid XR passes validate (X.XXXs)
+=== RUN   An XR that its XRD rejects is expected to fail validate
+--- SKIP: An XR that its XRD rejects is expected to fail validate (X.XXXs)
+=== RUN   A claim is converted to an XR, patched, and validate checks the XR
+--- SKIP: A claim is converted to an XR, patched, and validate checks the XR (X.XXXs)
+PASS
+ok	examples/mytests/8_options/example2_skip_render_xprin.yaml	X.XXXs
 === RUN   Validate does not run
 --- SKIP: Validate does not run (X.XXXs)
 PASS
-ok	examples/mytests/8_options/example2_skip_validate_xprin.yaml	X.XXXs
+ok	examples/mytests/8_options/example3_skip_validate_xprin.yaml	X.XXXs
 === RUN   Successful test with hooks, validation, and assertions
 --- PASS: Successful test with hooks, validation, and assertions (X.XXXs)
     Pre-test Hooks:
@@ -286,6 +294,28 @@ ok	examples/mytests/7_show_all/example1_used_in_readme_xprin.yaml	X.XXXs
     [!] needs skipped test case "new_region"
 PASS
 ok	examples/mytests/8_options/example1_skip_xprin.yaml	X.XXXs
+=== RUN   A valid XR passes validate
+--- PASS: A valid XR passes validate (X.XXXs)
+    Validate:
+        [✓] aws.example.com/v1, Kind=XAWSInfrastructure, platform-aws validated successfully
+        Total 1 resources: 0 missing schemas, 1 success cases, 0 failure cases
+=== RUN   An XR that its XRD rejects is expected to fail validate
+--- PASS: An XR that its XRD rejects is expected to fail validate (X.XXXs)
+    Validate:
+        [x] schema validation error aws.example.com/v1, Kind=XAWSInfrastructure, platform-aws : spec.sshPublicKey: Unsupported value: "prod_ssh_key": supported values: "qa_ssh_key"
+        Total 1 resources: 0 missing schemas, 0 success cases, 1 failure cases
+        crossplane: error: could not validate all resources
+    Assertions:
+        [✓] Validate fails: validate failed
+        [✓] It fails because of the SSH key: validate failed, and its output contains "spec.sshPublicKey: Unsupported value: \"prod_ssh_key\""
+        Total: 2 assertions, 2 successful, 0 failed, 0 errors
+=== RUN   A claim is converted to an XR, patched, and validate checks the XR
+--- PASS: A claim is converted to an XR, patched, and validate checks the XR (X.XXXs)
+    Validate:
+        [✓] aws.example.com/v1, Kind=XAWSInfrastructure, platform-aws-XXXXX validated successfully
+        Total 1 resources: 0 missing schemas, 1 success cases, 0 failure cases
+PASS
+ok	examples/mytests/8_options/example2_skip_render_xprin.yaml	X.XXXs
 === RUN   Validate does not run
 --- PASS: Validate does not run (X.XXXs)
     Pre-test Hooks:
@@ -301,4 +331,4 @@ ok	examples/mytests/8_options/example1_skip_xprin.yaml	X.XXXs
         [✓] Post-test hook
             runs
 PASS
-ok	examples/mytests/8_options/example2_skip_validate_xprin.yaml	X.XXXs
+ok	examples/mytests/8_options/example3_skip_validate_xprin.yaml	X.XXXs

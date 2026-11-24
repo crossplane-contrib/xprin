@@ -17,6 +17,7 @@ limitations under the License.
 package runner
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/crossplane-contrib/xprin/internal/api"
@@ -87,6 +88,10 @@ func (r *Runner) writeGoldenFile(env *testCaseEnv, a api.AssertionGoldenFile, ou
 	expectedPath, err := r.expandPathRelativeToTestSuiteFile(env.TestSuite.File, a.Expected)
 	if err != nil {
 		return a.Expected, fmt.Errorf("invalid expected path: %w", err)
+	}
+
+	if outputs.HasSkippedRender {
+		return expectedPath, errors.New("options.skip-render: the render is skipped, there is nothing to write")
 	}
 
 	var actualPath string

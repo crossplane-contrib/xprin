@@ -286,6 +286,10 @@
           "type": "boolean",
           "description": "When true, the whole test case is skipped and reported as SKIP. (Optional)"
         },
+        "skip-render": {
+          "type": "boolean",
+          "description": "When true, the render does not run: validate checks the XR that would be rendered against inputs.crds, if it has any (Optional)"
+        },
         "skip-validate": {
           "type": "boolean",
           "description": "When true, validate does not run, with or without inputs.crds (Optional)"
@@ -293,7 +297,7 @@
       },
       "additionalProperties": false,
       "type": "object",
-      "description": "Options represents what changes how a test case runs: it can skip the whole test case, or validate."
+      "description": "Options represents what changes how a test case runs: it can skip the whole test case, its render, or validate."
     },
     "Patches": {
       "properties": {

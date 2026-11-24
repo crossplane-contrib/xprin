@@ -54,6 +54,12 @@ func newAssertionExecutor(
 	}
 }
 
+// skippedRender returns the result of an assertion about the rendered resources of a test case that skips the render:
+// an error of the assertion, as there is nothing to assert on.
+func skippedRender(name string) engine.AssertionResult {
+	return engine.NewAssertionResult(name, engine.StatusError(), "options.skip-render: the render is skipped, there is nothing to assert on")
+}
+
 // resolveAndReadGoldenFile resolves expected/actual paths for a golden-file assertion and reads both files.
 // On success returns (expectedPath, actualPath, expectedBytes, actualBytes, nil).
 // On operational error (path expansion, missing file, resource not in render) returns (_, _, _, _, result) with StatusError ([!]); caller appends and continues.

@@ -157,6 +157,7 @@ type Outputs struct {
 	RenderCount *int               // Number of resources in render output (nil if there is no render output)
 	Rendered    *map[string]string // Kind/Name -> file path for individual rendered resources (nil if there is no render output)
 
+	HasSkippedRender   bool // options.skip-render skips the render: there is nothing to assert on
 	HasSkippedValidate bool // options.skip-validate skips validate: there is nothing to assert on
 }
 

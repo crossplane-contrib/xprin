@@ -34,6 +34,11 @@ import (
 func (e *assertionExecutor) executeAssertionsXprin(assertions []api.AssertionXprin) []engine.AssertionResult {
 	results := make([]engine.AssertionResult, 0, len(assertions))
 	for _, assertion := range assertions {
+		if e.outputs.HasSkippedRender {
+			results = append(results, skippedRender(assertion.Name))
+			continue
+		}
+
 		assertionResults := e.executeAssertionXprin(assertion)
 		results = append(results, assertionResults...)
 	}

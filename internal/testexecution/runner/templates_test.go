@@ -702,6 +702,63 @@ func TestRestoreHooks(t *testing.T) {
 	assert.Equal(t, "echo 'post-test'", originalTestCase.Hooks.PostTest[0].Run)
 }
 
+func TestRenderTemplate_OutputsOfASkippedRender(t *testing.T) {
+	spec := &api.TestSuiteSpec{Tests: []api.TestCase{{ID: "a"}, {ID: "b", Needs: []string{"a"}}}}
+	r := New(&testexecutionOptions.Options{})
+	env := testEnv(testsuite.New("/tests/a_xprin.yaml", spec))
+	validate := "/outputs/validate.txt"
+	skipped := &engine.TestCaseResult{Outputs: engine.Outputs{Validate: &validate, HasSkippedRender: true}}
+	tests := map[string]*engine.TestCaseResult{"a": skipped}
+
+	for _, output := range []string{
+		"{{ .Outputs.Render }}",
+		`{{ index .Outputs.Rendered "Kind/name" }}`,
+		"{{ .Outputs.RenderCount }}",
+		"{{ .Outputs.XR }}",
+	} {
+		t.Run("its own: "+output, func(t *testing.T) {
+			ctx := newTemplateContext(nil, api.Inputs{}, &skipped.Outputs, tests)
+
+			_, err := r.renderTemplate(env, output, ctx, "hook")
+
+			require.ErrorContains(t, err, "has no value")
+		})
+	}
+
+	for _, output := range []string{
+		"{{ .Tests.a.Outputs.Render }}",
+		`{{ index .Tests.a.Outputs.Rendered "Kind/name" }}`,
+		"{{ .Tests.a.Outputs.RenderCount }}",
+		"{{ .Tests.a.Outputs.XR }}",
+	} {
+		t.Run("a test case that it needs: "+output, func(t *testing.T) {
+			ctx := newTemplateContext(nil, api.Inputs{}, nil, tests)
+
+			_, err := r.renderTemplate(env, output, ctx, "test")
+
+			require.ErrorContains(t, err, "has no value")
+		})
+	}
+
+	t.Run("a guard on one of them", func(t *testing.T) {
+		ctx := newTemplateContext(nil, api.Inputs{}, &skipped.Outputs, tests)
+
+		got, err := r.renderTemplate(env, "{{ if .Outputs.Render }}{{ .Outputs.Render }}{{ else }}none{{ end }}", ctx, "hook")
+
+		require.NoError(t, err)
+		assert.Equal(t, "none", got)
+	})
+
+	t.Run("validate is there", func(t *testing.T) {
+		ctx := newTemplateContext(nil, api.Inputs{}, &skipped.Outputs, tests)
+
+		got, err := r.renderTemplate(env, "{{ .Outputs.Validate }}", ctx, "hook")
+
+		require.NoError(t, err)
+		assert.Equal(t, validate, got)
+	})
+}
+
 // What options.skip-validate skips is an output that is not there: the template error says that, for the outputs of the
 // test case and for the ones of a test case that it needs.
 func TestRenderTemplate_OutputsOfASkippedValidate(t *testing.T) {
@@ -735,3 +792,6 @@ func TestRenderTemplate_OutputsOfASkippedValidate(t *testing.T) {
 		assert.Equal(t, "/outputs/xr.yaml", got)
 	})
 }
+
+// What options.skip-render skips is outputs that are not there: the template error says that, for the outputs of the
+// test case and for the ones of a test case that it needs, and the output of validate is still there.

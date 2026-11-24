@@ -89,20 +89,26 @@ type Assertions struct {
 	Errors []AssertionError      `json:"errors,omitempty"` // assertions on the error of a phase that is expected to fail
 }
 
-// Options represents what changes how a test case runs: it can skip the whole test case, or validate.
+// Options represents what changes how a test case runs: it can skip the whole test case, its render, or validate.
 type Options struct {
 	Skip         *bool `json:"skip,omitempty"`          // When true, the whole test case is skipped and reported as SKIP.
+	SkipRender   *bool `json:"skip-render,omitempty"`   // When true, the render does not run: validate checks the XR that would be rendered against inputs.crds, if it has any
 	SkipValidate *bool `json:"skip-validate,omitempty"` // When true, validate does not run, with or without inputs.crds
 }
 
 // HasOptions returns true if any option is set.
 func (o *Options) HasOptions() bool {
-	return o.Skip != nil || o.SkipValidate != nil
+	return o.Skip != nil || o.SkipRender != nil || o.SkipValidate != nil
 }
 
 // IsSkip returns true if Skip is explicitly set to true.
 func (o *Options) IsSkip() bool {
 	return o.Skip != nil && *o.Skip
+}
+
+// IsSkipRender returns true if SkipRender is explicitly set to true.
+func (o *Options) IsSkipRender() bool {
+	return o.SkipRender != nil && *o.SkipRender
 }
 
 // IsSkipValidate returns true if SkipValidate is explicitly set to true.
@@ -403,6 +409,10 @@ func (tc *TestCase) MergeCommon(common Common) {
 		tc.Options.Skip = common.Options.Skip
 	}
 
+	if tc.Options.SkipRender == nil {
+		tc.Options.SkipRender = common.Options.SkipRender
+	}
+
 	if tc.Options.SkipValidate == nil {
 		tc.Options.SkipValidate = common.Options.SkipValidate
 	}
@@ -524,6 +534,10 @@ func (tc *TestCase) CheckMandatoryFields() error {
 
 	if tc.Inputs.Functions == "" {
 		allErrors = append(allErrors, "missing mandatory field: functions (it can be specified either in the test case or in the common inputs)")
+	}
+
+	if tc.Options.IsSkipRender() && tc.Options.IsSkipValidate() {
+		allErrors = append(allErrors, "options.skip-render cannot be used with options.skip-validate: there would be nothing to check")
 	}
 
 	if len(allErrors) > 0 {

@@ -437,3 +437,27 @@ func TestRunTestCase_Needs_UpdateGoldens(t *testing.T) {
 	assert.Contains(t, out.String(), "--- SKIP: C")
 	assert.Contains(t, out.String(), "    [!] needs failed test case \"a\"\n")
 }
+
+// A test case that skips the render has nothing to write the golden files from: it is the error of the file, not a
+// golden file made of nothing.
+func TestRunUpdateGoldens_FailsWhenTheRenderIsSkipped(t *testing.T) {
+	fs := afero.NewMemMapFs()
+	r, env := newUpdateGoldensRunner(fs)
+
+	testCase := api.TestCase{
+		Name:       "skipped render",
+		Assertions: api.Assertions{Diff: []api.AssertionGoldenFile{{Name: "full render", Expected: "/expected/golden.yaml"}}},
+	}
+	result := engine.NewTestCaseResult(testCase.Name, "", false, false, false, false, false)
+	result.Outputs.HasSkippedRender = true
+
+	out := r.runUpdateGoldens(env, testCase, result)
+
+	assert.Equal(t, engine.StatusFail(), out.Status)
+	assert.Empty(t, writtenGoldenFiles(out))
+	assert.Equal(t, []string{"full render: /expected/golden.yaml: options.skip-render: the render is skipped, there is nothing to write"}, failedGoldenFiles(out))
+
+	exists, err := afero.Exists(fs, "/expected/golden.yaml")
+	require.NoError(t, err)
+	assert.False(t, exists)
+}

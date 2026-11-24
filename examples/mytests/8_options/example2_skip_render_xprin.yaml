@@ -1,0 +1,35 @@
+common:
+  inputs:
+    composition: ../../aws/composition.yaml
+    functions: ../../aws/functions.yaml
+    crds:
+    - ../../aws/xrd.yaml
+    - ../../aws/crossplane.yaml
+  options:
+    skip-render: true
+
+tests:
+- name: "A valid XR passes validate"
+  inputs:
+    xr: ../../aws/xr.yaml
+
+- name: "An XR that its XRD rejects is expected to fail validate"
+  inputs:
+    xr: ../../aws/xr_invalid.yaml
+  assertions:
+    errors:
+    - name: "Validate fails"
+      phase: validate
+    - name: "It fails because of the SSH key"
+      phase: validate
+      operator: contains
+      value: 'spec.sshPublicKey: Unsupported value: "prod_ssh_key"'
+
+- name: "A claim is converted to an XR, patched, and validate checks the XR"
+  patches:
+    xrd: ../../aws/xrd_legacy.yaml
+  inputs:
+    claim: ../../aws/claim.yaml
+    crds:
+    - ../../aws/xrd_legacy.yaml
+    - ../../aws/crossplane.yaml

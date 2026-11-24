@@ -1056,3 +1056,105 @@ func TestRunCrossplaneRender_RunsThePostTestHooksAfterAnExpectedFailure(t *testi
 		assert.Empty(t, hooksRun)
 	})
 }
+
+func TestRunCrossplaneRender_OptionsSkipRender(t *testing.T) {
+	skipRender := true
+	base := func() api.TestCase {
+		return api.TestCase{Name: "test", Options: api.Options{SkipRender: &skipRender}}
+	}
+
+	run := func(t *testing.T, testCase api.TestCase) (env *testCaseEnv, result *engine.TestCaseResult, calls []string) {
+		t.Helper()
+
+		r, env, _ := newRenderRunner(t, func(r *Runner) {
+			r.XPCLI = xpcli.InitXPCLI(xpcli.TierV1)
+			r.runCommand = func(_, name string, _ ...string) ([]byte, error) {
+				calls = append(calls, "run "+name)
+
+				return nil, nil
+			}
+			r.convertClaimToXRFunc = func(_ *Runner, _, _, _, outputPath string) (string, error) {
+				calls = append(calls, "convert")
+
+				return filepath.Join(outputPath, "converted-xr.yaml"), nil
+			}
+			r.patchXRFunc = func(_ *Runner, xrPath, outputPath string, _ api.Patches) (string, error) {
+				calls = append(calls, "patch "+xrPath)
+
+				return filepath.Join(outputPath, "patched-xr.yaml"), nil
+			}
+		})
+
+		result = engine.NewTestCaseResult(testCase.Name, "", false, false, false, false, false)
+		assert.Nil(t, r.runCrossplaneRender(env, testCase, nil, result))
+
+		return env, result, calls
+	}
+
+	t.Run("an XR is what validate checks, and nothing is rendered", func(t *testing.T) {
+		testCase := base()
+		testCase.Inputs = api.Inputs{XR: "/inputs/xr.yaml"}
+
+		env, result, calls := run(t, testCase)
+
+		assert.Equal(t, "/inputs/xr.yaml", env.inputXR)
+		assert.Nil(t, result.Outputs.Render, "nothing was rendered")
+		assert.Empty(t, calls, "nothing runs")
+	})
+
+	t.Run("a claim is converted as always, and the XR is what validate checks", func(t *testing.T) {
+		testCase := base()
+		testCase.Inputs = api.Inputs{Claim: "claim.yaml"}
+
+		env, result, calls := run(t, testCase)
+
+		assert.Equal(t, []string{"convert"}, calls, "the render does not run")
+		assert.Equal(t, "/inputs/converted-xr.yaml", env.inputXR)
+		assert.Equal(t, env.inputXR, env.convertedXR)
+		assert.Nil(t, result.Outputs.Render)
+	})
+
+	t.Run("patches are applied as always, and the patched XR is what validate checks", func(t *testing.T) {
+		testCase := base()
+		testCase.Inputs = api.Inputs{Claim: "claim.yaml"}
+		testCase.Patches = api.Patches{XRD: "xrd.yaml"}
+
+		env, _, calls := run(t, testCase)
+
+		assert.Equal(t, []string{"convert", "patch /inputs/converted-xr.yaml"}, calls)
+		assert.Equal(t, "/inputs/patched-xr.yaml", env.inputXR)
+		assert.Equal(t, "/inputs/converted-xr.yaml", env.convertedXR, "the post-claim-conversion hooks got the converted one")
+	})
+}
+
+func TestRunCrossplaneValidate_OptionsSkipRenderValidatesTheXRToRender(t *testing.T) {
+	skipRender := true
+	r := newMockRunner(&testexecutionOptions.Options{
+		Dependencies: map[string]string{"crossplane": config.CrossplaneCmd},
+		Validate:     []string{config.ValidateSubcommand},
+	})
+	r.fs = afero.NewMemMapFs()
+
+	var gotArgs []string
+
+	r.runCommand = func(_, _ string, args ...string) ([]byte, error) {
+		gotArgs = args
+
+		return []byte("validate ok"), nil
+	}
+
+	env := newTestEnv()
+	env.inputsDir, env.outputsDir = "/inputs", t.TempDir()
+	env.inputXR = "/inputs/patched-xr.yaml"
+	require.NoError(t, r.fs.MkdirAll(env.outputsDir, 0o755))
+
+	result := engine.NewTestCaseResult("test", "", false, false, false, false, false)
+	testCase := api.TestCase{
+		Name:    "test",
+		Inputs:  api.Inputs{XR: "/inputs/xr.yaml", CRDs: []string{"crd.yaml"}},
+		Options: api.Options{SkipRender: &skipRender},
+	}
+
+	assert.Nil(t, r.runCrossplaneValidate(env, testCase, result))
+	assert.Equal(t, []string{config.ValidateSubcommand, "/inputs/crds", "/inputs/patched-xr.yaml"}, gotArgs)
+}

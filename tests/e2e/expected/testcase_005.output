@@ -1,3 +1,6 @@
+--- FAIL: Assertions about the render, with options.skip-render (an error of each assertion) (X.XXXs)
+    Golden Files:
+        [!] Full render matches golden: examples/mytests/0_e2e/golden_skip_render.yaml: options.skip-render: the render is skipped, there is nothing to write
 --- FAIL: Assertion failure (X.XXXs)
     Golden Files:
         [✓] Full render matches golden (using diff): examples/mytests/0_e2e/golden_full_render_broken.yaml
@@ -42,6 +45,12 @@ YYYY/MM/DD HH:MM:SS processing completed with errors
     Assertions:
         [x] Validate fails: validate did not run, but it was expected to fail
         Total: 1 assertions, 0 successful, 1 failed, 0 errors
+--- FAIL: Assertions about the render, with options.skip-render (an error of each assertion) (X.XXXs)
+    Assertions:
+        [!] Count of the rendered resources: options.skip-render: the render is skipped, there is nothing to assert on
+        [!] Full render matches golden: options.skip-render: the render is skipped, there is nothing to assert on
+        [!] The render fails: options.skip-render: the render is skipped, there is nothing to assert on
+        Total: 3 assertions, 0 successful, 0 failed, 3 errors
 --- FAIL: Errors: validate does not run, because of options.skip-validate (an error of the assertion) (X.XXXs)
     Assertions:
         [!] Validate fails: options.skip-validate: validate is skipped, there is nothing to assert on
