@@ -83,30 +83,34 @@ func (r *Runner) expandInputPaths(env *testCaseEnv, testCase *api.TestCase, resu
 		}
 	}
 
-	if !filepath.IsAbs(testCase.Inputs.Composition) {
-		anyPathExpanded = true
+	if testCase.Inputs.Composition != "" {
+		if !filepath.IsAbs(testCase.Inputs.Composition) {
+			anyPathExpanded = true
+		}
+
+		testCase.Inputs.Composition, err = r.expandPathRelativeToTestSuiteFile(env.TestSuite.File, testCase.Inputs.Composition)
+		if err != nil {
+			failedExpandedPaths = append(failedExpandedPaths, fmt.Sprintf("failed to expand composition path: %v", err))
+		}
+
+		if err := r.verifyPathExists(testCase.Inputs.Composition); err != nil {
+			unverifiedPaths = append(unverifiedPaths, fmt.Sprintf("composition file not found: %v", err))
+		}
 	}
 
-	testCase.Inputs.Composition, err = r.expandPathRelativeToTestSuiteFile(env.TestSuite.File, testCase.Inputs.Composition)
-	if err != nil {
-		failedExpandedPaths = append(failedExpandedPaths, fmt.Sprintf("failed to expand composition path: %v", err))
-	}
+	if testCase.Inputs.Functions != "" {
+		if !filepath.IsAbs(testCase.Inputs.Functions) {
+			anyPathExpanded = true
+		}
 
-	if err := r.verifyPathExists(testCase.Inputs.Composition); err != nil {
-		unverifiedPaths = append(unverifiedPaths, fmt.Sprintf("composition file not found: %v", err))
-	}
+		testCase.Inputs.Functions, err = r.expandPathRelativeToTestSuiteFile(env.TestSuite.File, testCase.Inputs.Functions)
+		if err != nil {
+			failedExpandedPaths = append(failedExpandedPaths, fmt.Sprintf("failed to expand functions path: %v", err))
+		}
 
-	if !filepath.IsAbs(testCase.Inputs.Functions) {
-		anyPathExpanded = true
-	}
-
-	testCase.Inputs.Functions, err = r.expandPathRelativeToTestSuiteFile(env.TestSuite.File, testCase.Inputs.Functions)
-	if err != nil {
-		failedExpandedPaths = append(failedExpandedPaths, fmt.Sprintf("failed to expand functions path: %v", err))
-	}
-
-	if err := r.verifyPathExists(testCase.Inputs.Functions); err != nil {
-		unverifiedPaths = append(unverifiedPaths, fmt.Sprintf("functions file or dir not found: %v", err))
+		if err := r.verifyPathExists(testCase.Inputs.Functions); err != nil {
+			unverifiedPaths = append(unverifiedPaths, fmt.Sprintf("functions file or dir not found: %v", err))
+		}
 	}
 
 	for i, originalCRDPath := range testCase.Inputs.CRDs {
@@ -234,14 +238,19 @@ func (r *Runner) copyInputs(env *testCaseEnv, testCase *api.TestCase, result *en
 		}
 	}
 
-	testCase.Inputs.Composition, err = r.copyInput(env, testCase.Inputs.Composition, "composition")
-	if err != nil {
-		return result.Fail(err)
+	// The composition and the functions are not mandatory with options.skip-render
+	if testCase.Inputs.Composition != "" {
+		testCase.Inputs.Composition, err = r.copyInput(env, testCase.Inputs.Composition, "composition")
+		if err != nil {
+			return result.Fail(err)
+		}
 	}
 
-	testCase.Inputs.Functions, err = r.copyInput(env, testCase.Inputs.Functions, "functions")
-	if err != nil {
-		return result.Fail(err)
+	if testCase.Inputs.Functions != "" {
+		testCase.Inputs.Functions, err = r.copyInput(env, testCase.Inputs.Functions, "functions")
+		if err != nil {
+			return result.Fail(err)
+		}
 	}
 
 	crdsDir := filepath.Join(env.inputsDir, "crds")

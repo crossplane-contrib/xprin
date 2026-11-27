@@ -1300,18 +1300,13 @@ func TestOptions_SkipRender(t *testing.T) {
 	valid := func() TestCase {
 		return TestCase{
 			Options: Options{SkipRender: &yes},
-			Inputs:  Inputs{XR: "xr.yaml", Composition: "composition.yaml", Functions: "functions.yaml", CRDs: []string{"xrd.yaml"}},
+			Inputs:  Inputs{XR: "xr.yaml", CRDs: []string{"xrd.yaml"}},
 		}
 	}
 
-	t.Run("the composition and the functions are mandatory, as always", func(t *testing.T) {
+	t.Run("the composition and the functions are not mandatory", func(t *testing.T) {
 		testCase := valid()
-		testCase.Inputs.Composition, testCase.Inputs.Functions = "", ""
-
-		err := testCase.CheckMandatoryFields()
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "composition")
-		assert.Contains(t, err.Error(), "functions")
+		require.NoError(t, testCase.CheckMandatoryFields())
 	})
 
 	t.Run("a claim and patches are converted and applied as always", func(t *testing.T) {

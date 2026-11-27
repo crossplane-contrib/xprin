@@ -1,7 +1,5 @@
 common:
   inputs:
-    composition: ../../aws/composition.yaml
-    functions: ../../aws/functions.yaml
     crds:
     - ../../aws/xrd.yaml
     - ../../aws/crossplane.yaml

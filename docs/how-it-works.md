@@ -709,7 +709,7 @@ tests:
 
 ### options.skip-render
 
-`skip-render: true` makes the render not run. Everything before it runs as always: the pre-test hooks, the conversion of `inputs.claim` (with the post-claim-conversion hooks), and the `patches`. Validate then checks the XR that would have been rendered, the XR of the test case or the one its claim is converted to, patched, against `inputs.crds`, when it has any (without them nothing is validated, as always). `inputs.composition` and `inputs.functions` are still mandatory, even though nothing uses them. It cannot be used with `skip-validate`: there would be nothing to check, and the test case fails, before it runs, with a message that says so. There is no render to assert on or to get the output of:
+`skip-render: true` makes the render not run. Everything before it runs as always: the pre-test hooks, the conversion of `inputs.claim` (with the post-claim-conversion hooks), and the `patches`. Validate then checks the XR that would have been rendered, the XR of the test case or the one its claim is converted to, patched, against `inputs.crds`, when it has any (without them nothing is validated, as always). `inputs.composition` and `inputs.functions` are not needed. It cannot be used with `skip-validate`: there would be nothing to check, and the test case fails, before it runs, with a message that says so. There is no render to assert on or to get the output of:
 
 - An assertion about the render (`assertions.xprin`, `assertions.diff`, `assertions.dyff`, or `assertions.errors` for `phase: render`) is reported as an error (`[!]`) and fails the test case, with the rest running as always.
 - `xprin update-goldens` reports the golden files of such a test case as errors, as there is nothing to write them from.

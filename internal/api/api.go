@@ -528,16 +528,19 @@ func (tc *TestCase) CheckMandatoryFields() error {
 		allErrors = append(allErrors, "missing mandatory field: either 'claim' or 'xr' must be specified (it can be specified either in the test case or in the common inputs)")
 	}
 
-	if tc.Inputs.Composition == "" {
-		allErrors = append(allErrors, "missing mandatory field: composition (it can be specified either in the test case or in the common inputs)")
-	}
+	if tc.Options.IsSkipRender() {
+		// Nothing renders, so nothing uses the composition and the functions, and there is nothing to check without validate
+		if tc.Options.IsSkipValidate() {
+			allErrors = append(allErrors, "options.skip-render cannot be used with options.skip-validate: there would be nothing to check")
+		}
+	} else {
+		if tc.Inputs.Composition == "" {
+			allErrors = append(allErrors, "missing mandatory field: composition (it can be specified either in the test case or in the common inputs)")
+		}
 
-	if tc.Inputs.Functions == "" {
-		allErrors = append(allErrors, "missing mandatory field: functions (it can be specified either in the test case or in the common inputs)")
-	}
-
-	if tc.Options.IsSkipRender() && tc.Options.IsSkipValidate() {
-		allErrors = append(allErrors, "options.skip-render cannot be used with options.skip-validate: there would be nothing to check")
+		if tc.Inputs.Functions == "" {
+			allErrors = append(allErrors, "missing mandatory field: functions (it can be specified either in the test case or in the common inputs)")
+		}
 	}
 
 	if len(allErrors) > 0 {

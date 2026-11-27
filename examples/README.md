@@ -1487,7 +1487,7 @@ ok	examples/mytests/8_options/example1_skip_xprin.yaml	0.422s
 
 **File**: [`mytests/8_options/example2_skip_render_xprin.yaml`](mytests/8_options/example2_skip_render_xprin.yaml)
 
-A test case with `options.skip-render: true` does not render: validate checks the XR that would be rendered against `inputs.crds`. That is its XR (`inputs.xr`), or the one its claim is converted to, patched, as always. It is how to check what an XRD rejects when the composition would refuse the XR first. See [Options](../docs/how-it-works.md#options) for what it cannot be used with.
+A test case with `options.skip-render: true` does not render: validate checks the XR that would be rendered against `inputs.crds`. That is its XR (`inputs.xr`), or the one its claim is converted to, patched, as always, and the composition and the functions are not needed. It is how to check what an XRD rejects when the composition would refuse the XR first. See [Options](../docs/how-it-works.md#options) for what it cannot be used with.
 
 ```bash
 xprin test examples/mytests/8_options/example2_skip_render_xprin.yaml -v --show-all
