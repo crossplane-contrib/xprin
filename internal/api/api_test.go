@@ -1263,7 +1263,89 @@ func TestOptions_Skip(t *testing.T) {
 
 	t.Run("options alone are a common to merge", func(t *testing.T) {
 		assert.False(t, (&TestSuiteSpec{}).HasCommon())
-		assert.True(t, (&TestSuiteSpec{Common: Common{Options: Options{Skip: &yes}}}).HasCommon())
+
+		for name, options := range map[string]Options{
+			"skip":          {Skip: &yes},
+			"skip-render":   {SkipRender: &yes},
+			"skip-validate": {SkipValidate: &yes},
+			"turned off":    {SkipRender: new(bool)},
+		} {
+			assert.True(t, (&TestSuiteSpec{Common: Common{Options: options}}).HasCommon(), name)
+		}
+	})
+}
+
+func TestOptions_SkipRender(t *testing.T) {
+	yes, no := true, false
+
+	t.Run("the merge", func(t *testing.T) {
+		for name, tt := range map[string]struct {
+			testCase, common *bool
+			want             bool
+		}{
+			"unset":                                {},
+			"common skips":                         {common: &yes, want: true},
+			"the test case wins over common":       {testCase: &no, common: &yes, want: false},
+			"the test case skips, whatever common": {testCase: &yes, common: &no, want: true},
+		} {
+			t.Run(name, func(t *testing.T) {
+				testCase := TestCase{Options: Options{SkipRender: tt.testCase}}
+				testCase.MergeCommon(Common{Options: Options{SkipRender: tt.common}})
+
+				assert.Equal(t, tt.want, testCase.Options.IsSkipRender())
+			})
+		}
+	})
+
+	valid := func() TestCase {
+		return TestCase{
+			Options: Options{SkipRender: &yes},
+			Inputs:  Inputs{XR: "xr.yaml", CRDs: []string{"xrd.yaml"}},
+		}
+	}
+
+	t.Run("the composition and the functions are not mandatory", func(t *testing.T) {
+		testCase := valid()
+		require.NoError(t, testCase.CheckMandatoryFields())
+	})
+
+	t.Run("a claim and patches are converted and applied as always", func(t *testing.T) {
+		testCase := valid()
+		testCase.Inputs.XR, testCase.Inputs.Claim = "", "claim.yaml"
+		testCase.Patches.XRD = "xrd.yaml"
+		require.NoError(t, testCase.CheckMandatoryFields())
+	})
+
+	t.Run("cannot be used with skip-validate", func(t *testing.T) {
+		testCase := valid()
+		testCase.Options.SkipValidate = &yes
+
+		err := testCase.CheckMandatoryFields()
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "options.skip-validate")
+	})
+
+	t.Run("the CRDs are not mandatory", func(t *testing.T) {
+		testCase := valid()
+		testCase.Inputs.CRDs = nil
+		require.NoError(t, testCase.CheckMandatoryFields())
+	})
+
+	// The assertions about the render are not checked here: each is an error of the assertion when it runs
+	t.Run("assertions about the render are not rejected", func(t *testing.T) {
+		testCase := valid()
+		testCase.Assertions = Assertions{
+			Xprin:  []AssertionXprin{{Name: "a", Type: "Count"}},
+			Diff:   []AssertionGoldenFile{{Name: "b", Expected: "e"}},
+			Errors: []AssertionError{{Name: "c", Phase: PhaseCrossplaneRender}},
+		}
+		require.NoError(t, testCase.CheckMandatoryFields())
+	})
+
+	t.Run("errors for validate are what it is for", func(t *testing.T) {
+		testCase := valid()
+		testCase.Assertions.Errors = []AssertionError{{Name: "a", Phase: PhaseCrossplaneValidate}}
+		require.NoError(t, testCase.CheckMandatoryFields())
 	})
 }
 

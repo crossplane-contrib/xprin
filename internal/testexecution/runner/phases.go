@@ -83,30 +83,34 @@ func (r *Runner) expandInputPaths(env *testCaseEnv, testCase *api.TestCase, resu
 		}
 	}
 
-	if !filepath.IsAbs(testCase.Inputs.Composition) {
-		anyPathExpanded = true
+	if testCase.Inputs.Composition != "" {
+		if !filepath.IsAbs(testCase.Inputs.Composition) {
+			anyPathExpanded = true
+		}
+
+		testCase.Inputs.Composition, err = r.expandPathRelativeToTestSuiteFile(env.TestSuite.File, testCase.Inputs.Composition)
+		if err != nil {
+			failedExpandedPaths = append(failedExpandedPaths, fmt.Sprintf("failed to expand composition path: %v", err))
+		}
+
+		if err := r.verifyPathExists(testCase.Inputs.Composition); err != nil {
+			unverifiedPaths = append(unverifiedPaths, fmt.Sprintf("composition file not found: %v", err))
+		}
 	}
 
-	testCase.Inputs.Composition, err = r.expandPathRelativeToTestSuiteFile(env.TestSuite.File, testCase.Inputs.Composition)
-	if err != nil {
-		failedExpandedPaths = append(failedExpandedPaths, fmt.Sprintf("failed to expand composition path: %v", err))
-	}
+	if testCase.Inputs.Functions != "" {
+		if !filepath.IsAbs(testCase.Inputs.Functions) {
+			anyPathExpanded = true
+		}
 
-	if err := r.verifyPathExists(testCase.Inputs.Composition); err != nil {
-		unverifiedPaths = append(unverifiedPaths, fmt.Sprintf("composition file not found: %v", err))
-	}
+		testCase.Inputs.Functions, err = r.expandPathRelativeToTestSuiteFile(env.TestSuite.File, testCase.Inputs.Functions)
+		if err != nil {
+			failedExpandedPaths = append(failedExpandedPaths, fmt.Sprintf("failed to expand functions path: %v", err))
+		}
 
-	if !filepath.IsAbs(testCase.Inputs.Functions) {
-		anyPathExpanded = true
-	}
-
-	testCase.Inputs.Functions, err = r.expandPathRelativeToTestSuiteFile(env.TestSuite.File, testCase.Inputs.Functions)
-	if err != nil {
-		failedExpandedPaths = append(failedExpandedPaths, fmt.Sprintf("failed to expand functions path: %v", err))
-	}
-
-	if err := r.verifyPathExists(testCase.Inputs.Functions); err != nil {
-		unverifiedPaths = append(unverifiedPaths, fmt.Sprintf("functions file or dir not found: %v", err))
+		if err := r.verifyPathExists(testCase.Inputs.Functions); err != nil {
+			unverifiedPaths = append(unverifiedPaths, fmt.Sprintf("functions file or dir not found: %v", err))
+		}
 	}
 
 	for i, originalCRDPath := range testCase.Inputs.CRDs {
@@ -234,14 +238,19 @@ func (r *Runner) copyInputs(env *testCaseEnv, testCase *api.TestCase, result *en
 		}
 	}
 
-	testCase.Inputs.Composition, err = r.copyInput(env, testCase.Inputs.Composition, "composition")
-	if err != nil {
-		return result.Fail(err)
+	// The composition and the functions are not mandatory with options.skip-render
+	if testCase.Inputs.Composition != "" {
+		testCase.Inputs.Composition, err = r.copyInput(env, testCase.Inputs.Composition, "composition")
+		if err != nil {
+			return result.Fail(err)
+		}
 	}
 
-	testCase.Inputs.Functions, err = r.copyInput(env, testCase.Inputs.Functions, "functions")
-	if err != nil {
-		return result.Fail(err)
+	if testCase.Inputs.Functions != "" {
+		testCase.Inputs.Functions, err = r.copyInput(env, testCase.Inputs.Functions, "functions")
+		if err != nil {
+			return result.Fail(err)
+		}
 	}
 
 	crdsDir := filepath.Join(env.inputsDir, "crds")
@@ -393,6 +402,17 @@ func (r *Runner) runCrossplaneRender(env *testCaseEnv, testCase api.TestCase, ne
 				return result.Fail(fmt.Errorf("failed to patch XR: %w", err))
 			}
 		}
+	}
+
+	// Everything above prepares the XR, and runs as always. With options.skip-render, it is what validate checks
+	env.inputXR = inputXR
+
+	if testCase.Options.IsSkipRender() {
+		if r.Debug {
+			r.debug.Printf("Skipped render command because of options.skip-render\n")
+		}
+
+		return nil
 	}
 
 	renderArgs := make([]string, 0, len(r.Render)+4)
@@ -585,7 +605,13 @@ func (r *Runner) runCrossplaneValidate(env *testCaseEnv, testCase api.TestCase, 
 			validateArgs = append(validateArgs, "--crossplane-image=xpkg.crossplane.io/crossplane/crossplane:"+r.CrossplaneVersion)
 		}
 
-		validateArgs = append(validateArgs, filepath.Join(env.inputsDir, "crds"), result.Outputs.RenderPath())
+		// With options.skip-render, what is validated is the XR that would have been rendered: nothing was
+		validated := result.Outputs.RenderPath()
+		if testCase.Options.IsSkipRender() {
+			validated = env.inputXR
+		}
+
+		validateArgs = append(validateArgs, filepath.Join(env.inputsDir, "crds"), validated)
 		// Run crossplane beta validate command
 		if r.Debug {
 			r.debug.Printf("Running validate command: %s %s\n", r.Dependencies["crossplane"], strings.Join(validateArgs, " "))

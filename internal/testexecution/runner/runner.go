@@ -65,6 +65,7 @@ type testCaseEnv struct {
 	inputsDir   string
 	outputsDir  string
 	convertedXR string
+	inputXR     string // the XR to render: the XR of the test case, or the one its claim is converted to, patched
 
 	// the phases that the test case expects to fail, from its assertions on errors (set after it is merged with common)
 	expectedFailures api.ExpectedFailures
@@ -165,6 +166,7 @@ func (r *Runner) executeTestCase(testSuiteContext TestSuiteContext, testCase api
 	}
 
 	// Known from the start, so that the assertions know it also when the test case ends before validate
+	result.Outputs.HasSkippedRender = testCase.Options.IsSkipRender()
 	result.Outputs.HasSkippedValidate = testCase.Options.IsSkipValidate()
 
 	// A test case with options.skip does not run, whatever it needs and whatever the mode is

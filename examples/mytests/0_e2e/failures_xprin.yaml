@@ -86,6 +86,23 @@ tests:
     - name: "Validate fails"
       phase: validate
 
+- name: "Assertions about the render, with options.skip-render (an error of each assertion)"
+  options:
+    skip-render: true
+  inputs:
+    xr: ../../aws/xr.yaml
+  assertions:
+    xprin:
+    - name: "Count of the rendered resources"
+      type: "Count"
+      value: 2
+    diff:
+    - name: "Full render matches golden"
+      expected: golden_skip_render.yaml
+    errors:
+    - name: "The render fails"
+      phase: render
+
 - name: "Errors: validate does not run, because of options.skip-validate (an error of the assertion)"
   options:
     skip-validate: true

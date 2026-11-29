@@ -48,7 +48,12 @@ type phaseOutcome struct {
 func outcomeOf(phase string, result *engine.TestCaseResult) (phaseOutcome, bool) {
 	switch phase {
 	case api.PhaseCrossplaneRender:
-		return phaseOutcome{name: "the render", failed: result.HasFailedRender, output: string(result.RawRenderOutput)}, true
+		outcome := phaseOutcome{name: "the render", failed: result.HasFailedRender, output: string(result.RawRenderOutput)}
+		if result.Outputs.HasSkippedRender {
+			outcome.skippedBy = "options.skip-render"
+		}
+
+		return outcome, true
 	case api.PhaseCrossplaneValidate:
 		// The output is written when validate runs: there is none if the test case has no CRDs, or the render failed
 		outcome := phaseOutcome{name: "validate", skipped: result.Outputs.Validate == nil, failed: result.HasFailedValidate, output: string(result.RawValidateOutput)}

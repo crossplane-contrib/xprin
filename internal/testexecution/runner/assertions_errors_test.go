@@ -196,6 +196,16 @@ func TestExecuteErrorsAssertions_Validate(t *testing.T) {
 	}
 }
 
+func TestExecuteErrorsAssertions_SkippedRender(t *testing.T) {
+	result := engine.NewTestCaseResult("test", "", false, false, false, false, false)
+	result.Outputs.HasSkippedRender = true
+
+	got := executeAssertionError(api.AssertionError{Name: "fails", Phase: api.PhaseCrossplaneRender}, result)
+
+	assert.Equal(t, engine.StatusError(), got.Status)
+	assert.Equal(t, "options.skip-render: the render is skipped, there is nothing to assert on", got.Message)
+}
+
 // An assertion on the error of a phase that options skip is an error of the assertion, which is reported with [!]: there is
 // nothing to assert on, and neither "it did not run" nor "it succeeded" would be true of what the test case asked for.
 func TestExecuteErrorsAssertions_SkippedPhase(t *testing.T) {

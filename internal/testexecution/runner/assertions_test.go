@@ -149,3 +149,43 @@ func TestAssertionExecutor_resolveAndReadGoldenFile(t *testing.T) {
 		assert.Contains(t, result.Message, "read actual file")
 	})
 }
+
+// A test case that skips the render has nothing to assert on: each assertion about the rendered resources is an error
+// of the assertion, and the others of the test case are not affected.
+func TestAssertionExecutor_SkippedRender(t *testing.T) {
+	executor := newAssertionExecutor(afero.NewMemMapFs(), &engine.Outputs{HasSkippedRender: true}, false, "/suite/test.yaml", nil, false)
+	want := "options.skip-render: the render is skipped, there is nothing to assert on"
+
+	t.Run("xprin assertions", func(t *testing.T) {
+		got := executor.executeAssertionsXprin([]api.AssertionXprin{{Name: "count", Type: "Count", Value: 2}, {Name: "exists", Type: "Exists", Resource: "Pod/a"}})
+
+		require.Len(t, got, 2)
+
+		for _, result := range got {
+			assert.Equal(t, engine.StatusError(), result.Status)
+			assert.Equal(t, want, result.Message)
+		}
+
+		assert.Equal(t, "count", got[0].Name)
+		assert.Equal(t, "exists", got[1].Name)
+	})
+
+	t.Run("diff and dyff assertions", func(t *testing.T) {
+		golden := []api.AssertionGoldenFile{{Name: "golden", Expected: "e.yaml"}}
+
+		for name, got := range map[string][]engine.AssertionResult{"diff": executor.executeAssertionsDiff(golden), "dyff": executor.executeAssertionsDyff(golden)} {
+			require.Len(t, got, 1, name)
+			assert.Equal(t, engine.StatusError(), got[0].Status, name)
+			assert.Equal(t, want, got[0].Message, name)
+		}
+	})
+
+	t.Run("a render that is not skipped is not affected", func(t *testing.T) {
+		notSkipped := newAssertionExecutor(afero.NewMemMapFs(), &engine.Outputs{Rendered: new(map[string]string{})}, false, "/suite/test.yaml", nil, false)
+
+		got := notSkipped.executeAssertionsXprin([]api.AssertionXprin{{Name: "count", Type: "Count", Value: 0}})
+
+		require.Len(t, got, 1)
+		assert.Equal(t, engine.StatusPass(), got[0].Status)
+	})
+}

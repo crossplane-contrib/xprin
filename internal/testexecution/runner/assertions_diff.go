@@ -46,6 +46,11 @@ func (e *assertionExecutor) executeAssertionsDiff(assertions []api.AssertionGold
 	results := make([]engine.AssertionResult, 0, len(assertions))
 
 	for _, a := range assertions {
+		if e.outputs.HasSkippedRender {
+			results = append(results, skippedRender(a.Name))
+			continue
+		}
+
 		expectedPath, actualPath, expectedBytes, actualBytes, failResult := e.resolveAndReadGoldenFile(a)
 		if failResult != nil {
 			results = append(results, *failResult)

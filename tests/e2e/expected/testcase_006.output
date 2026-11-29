@@ -10,6 +10,10 @@
 --- SKIP: Errors: validate succeeds (X.XXXs)
 === RUN   Errors: validate does not run, because there are no CRDs
 --- SKIP: Errors: validate does not run, because there are no CRDs (X.XXXs)
+=== RUN   Assertions about the render, with options.skip-render (an error of each assertion)
+--- FAIL: Assertions about the render, with options.skip-render (an error of each assertion) (X.XXXs)
+    Golden Files:
+        [!] Full render matches golden: examples/mytests/0_e2e/golden_skip_render.yaml: options.skip-render: the render is skipped, there is nothing to write
 === RUN   Errors: validate does not run, because of options.skip-validate (an error of the assertion)
 --- SKIP: Errors: validate does not run, because of options.skip-validate (an error of the assertion) (X.XXXs)
 === RUN   Validation failure (missing CRD)
@@ -132,6 +136,13 @@ YYYY/MM/DD HH:MM:SS processing completed with errors
     Assertions:
         [x] Validate fails: validate did not run, but it was expected to fail
         Total: 1 assertions, 0 successful, 1 failed, 0 errors
+=== RUN   Assertions about the render, with options.skip-render (an error of each assertion)
+--- FAIL: Assertions about the render, with options.skip-render (an error of each assertion) (X.XXXs)
+    Assertions:
+        [!] Count of the rendered resources: options.skip-render: the render is skipped, there is nothing to assert on
+        [!] Full render matches golden: options.skip-render: the render is skipped, there is nothing to assert on
+        [!] The render fails: options.skip-render: the render is skipped, there is nothing to assert on
+        Total: 3 assertions, 0 successful, 0 failed, 3 errors
 === RUN   Errors: validate does not run, because of options.skip-validate (an error of the assertion)
 --- FAIL: Errors: validate does not run, because of options.skip-validate (an error of the assertion) (X.XXXs)
     Assertions:
