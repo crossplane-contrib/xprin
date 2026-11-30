@@ -13,13 +13,13 @@ tests:
   assertions:
     errors:
     - name: "The render fails"
-      phase: render
+      type: RenderError
     - name: "It fails because of the kind of the XR"
-      phase: render
+      type: RenderError
       operator: contains
       value: "does not match XR's kind"
     - name: "The output is the whole error of the render"
-      phase: render
+      type: RenderError
       operator: is
       value: "crossplane: error: composition's compositeTypeRef.kind (XAWSInfrastructure) does not match XR's kind (AWSInfrastructure)"
   hooks:
@@ -44,8 +44,8 @@ tests:
       value: 2
     errors:
     - name: "Validate fails"
-      phase: validate
+      type: ValidateError
     - name: "It fails because of the SSH key"
-      phase: validate
+      type: ValidateError
       operator: contains
       value: 'spec.sshPublicKey: Unsupported value: "prod_ssh_key"'

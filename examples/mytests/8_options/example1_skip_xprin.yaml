@@ -40,7 +40,7 @@ tests:
       value: 0
     errors:
     - name: "The render fails, it never runs"
-      phase: render
+      type: RenderError
 
 - name: "Needs the skipped one"
   needs:

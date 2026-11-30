@@ -1175,7 +1175,7 @@ func TestTestCase_mergeCommon(t *testing.T) {
 						{Name: "common-count", Type: "Count", Value: 2},
 					},
 					Errors: []AssertionError{
-						{Name: "common error", Phase: PhaseCrossplaneRender, Operator: "contains", Value: "abort"},
+						{Name: "common error", Type: ErrorTypeRender, Operator: "contains", Value: "abort"},
 					},
 				},
 			},
@@ -1191,7 +1191,7 @@ func TestTestCase_mergeCommon(t *testing.T) {
 						{Name: "test-count", Type: "Count", Value: 1},
 					},
 					Errors: []AssertionError{
-						{Name: "common error", Phase: PhaseCrossplaneRender, Operator: "contains", Value: "abort"},
+						{Name: "common error", Type: ErrorTypeRender, Operator: "contains", Value: "abort"},
 					},
 				},
 			},
@@ -1337,14 +1337,14 @@ func TestOptions_SkipRender(t *testing.T) {
 		testCase.Assertions = Assertions{
 			Xprin:  []AssertionXprin{{Name: "a", Type: "Count"}},
 			Diff:   []AssertionGoldenFile{{Name: "b", Expected: "e"}},
-			Errors: []AssertionError{{Name: "c", Phase: PhaseCrossplaneRender}},
+			Errors: []AssertionError{{Name: "c", Type: ErrorTypeRender}},
 		}
 		require.NoError(t, testCase.CheckMandatoryFields())
 	})
 
 	t.Run("errors for validate are what it is for", func(t *testing.T) {
 		testCase := valid()
-		testCase.Assertions.Errors = []AssertionError{{Name: "a", Phase: PhaseCrossplaneValidate}}
+		testCase.Assertions.Errors = []AssertionError{{Name: "a", Type: ErrorTypeValidate}}
 		require.NoError(t, testCase.CheckMandatoryFields())
 	})
 }
@@ -2010,7 +2010,7 @@ func TestTestCase_hasAssertions(t *testing.T) {
 			testCase: TestCase{
 				Assertions: Assertions{
 					Errors: []AssertionError{
-						{Name: "test-error", Phase: PhaseCrossplaneRender},
+						{Name: "test-error", Type: ErrorTypeRender},
 					},
 				},
 			},

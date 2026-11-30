@@ -1338,7 +1338,7 @@ xprin test examples/mytests/6_assertions/example3_golden_file_xprin.yaml -v --sh
 
 **File**: [`mytests/6_assertions/example4_errors_xprin.yaml`](mytests/6_assertions/example4_errors_xprin.yaml)
 
-Sometimes the right result is a failure: an input that a composition has to refuse, or an XR that its XRD has to reject. `assertions.errors` expects a phase to fail (`phase: render` or `phase: validate`), and optionally says why, with an `operator` (`==`, `is` or `contains`) and a `value` that are compared with the output of the phase. The failure is what makes the test case pass.
+Sometimes the right result is a failure: an input that a composition has to refuse, or an XR that its XRD has to reject. `assertions.errors` expects a phase to fail (`type: RenderError` or `type: ValidateError`), and optionally says why, with an `operator` (`==`, `is` or `contains`) and a `value` that are compared with the output of the phase. The failure is what makes the test case pass.
 
 - **The render is expected to fail**: nothing was rendered, so only the `errors` assertions run, and then the post-test hooks, without outputs.
 - **Validate is expected to fail**: the render succeeded, so the other assertions run as always.
@@ -1528,7 +1528,7 @@ ok	examples/mytests/8_options/example2_skip_render_xprin.yaml	1.426s
 
 **File**: [`mytests/8_options/example3_skip_validate_xprin.yaml`](mytests/8_options/example3_skip_validate_xprin.yaml)
 
-A test case with `options.skip-validate: true` does not validate, even with `inputs.crds`. The XR of this one is not valid for its XRD: validate would fail it, and without validate the render, the hooks and the assertions decide. An `assertions.errors` with `phase: validate` cannot be met with it: that assertion is reported as an error (`[!]`) and fails the test case, because there is no validate to fail.
+A test case with `options.skip-validate: true` does not validate, even with `inputs.crds`. The XR of this one is not valid for its XRD: validate would fail it, and without validate the render, the hooks and the assertions decide. An `assertions.errors` with `type: ValidateError` cannot be met with it: that assertion is reported as an error (`[!]`) and fails the test case, because there is no validate to fail.
 
 ```bash
 xprin test examples/mytests/8_options/example3_skip_validate_xprin.yaml -v --show-all

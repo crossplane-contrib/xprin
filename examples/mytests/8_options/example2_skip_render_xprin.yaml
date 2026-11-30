@@ -17,9 +17,9 @@ tests:
   assertions:
     errors:
     - name: "Validate fails"
-      phase: validate
+      type: ValidateError
     - name: "It fails because of the SSH key"
-      phase: validate
+      type: ValidateError
       operator: contains
       value: 'spec.sshPublicKey: Unsupported value: "prod_ssh_key"'
 

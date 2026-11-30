@@ -44,17 +44,17 @@ type phaseOutcome struct {
 	output    string
 }
 
-// outcomeOf returns how the phase ended in the result, and false for a phase that does not exist.
-func outcomeOf(phase string, result *engine.TestCaseResult) (phaseOutcome, bool) {
-	switch phase {
-	case api.PhaseCrossplaneRender:
+// outcomeOf returns how the phase ended in the result, and false for a type that does not exist.
+func outcomeOf(errorType string, result *engine.TestCaseResult) (phaseOutcome, bool) {
+	switch errorType {
+	case api.ErrorTypeRender:
 		outcome := phaseOutcome{name: "the render", failed: result.HasFailedRender, output: string(result.RawRenderOutput)}
 		if result.Outputs.HasSkippedRender {
 			outcome.skippedBy = "options.skip-render"
 		}
 
 		return outcome, true
-	case api.PhaseCrossplaneValidate:
+	case api.ErrorTypeValidate:
 		// The output is written when validate runs: there is none if the test case has no CRDs, or the render failed
 		outcome := phaseOutcome{name: "validate", skipped: result.Outputs.Validate == nil, failed: result.HasFailedValidate, output: string(result.RawValidateOutput)}
 		if result.Outputs.HasSkippedValidate {
@@ -70,9 +70,9 @@ func outcomeOf(phase string, result *engine.TestCaseResult) (phaseOutcome, bool)
 // executeAssertionError runs a single errors assertion. An operational error is its result, with the status of an error,
 // as for the xprin assertions.
 func executeAssertionError(assertion api.AssertionError, result *engine.TestCaseResult) engine.AssertionResult {
-	outcome, ok := outcomeOf(assertion.Phase, result)
+	outcome, ok := outcomeOf(assertion.Type, result)
 	if !ok {
-		return engine.NewAssertionResult(assertion.Name, engine.StatusError(), fmt.Sprintf("unsupported phase: %q", assertion.Phase))
+		return engine.NewAssertionResult(assertion.Name, engine.StatusError(), fmt.Sprintf("unsupported type: %q", assertion.Type))
 	}
 
 	if outcome.skippedBy != "" {

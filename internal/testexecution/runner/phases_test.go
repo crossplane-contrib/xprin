@@ -778,7 +778,7 @@ func TestRunCrossplaneRender_ExpectsTheRenderToFail(t *testing.T) {
 		}
 	}
 
-	anyError := api.AssertionError{Name: "fails", Phase: api.PhaseCrossplaneRender}
+	anyError := api.AssertionError{Name: "fails", Type: api.ErrorTypeRender}
 
 	t.Run("any error: the test case passes", func(t *testing.T) {
 		ended, _ := renderWith(t, withErrors(anyError), failing)
@@ -792,14 +792,14 @@ func TestRunCrossplaneRender_ExpectsTheRenderToFail(t *testing.T) {
 	})
 
 	t.Run("the message is the one expected: the test case passes", func(t *testing.T) {
-		ended, _ := renderWith(t, withErrors(api.AssertionError{Name: "text", Phase: api.PhaseCrossplaneRender, Operator: "contains", Value: "could not be evaluated, abort"}), failing)
+		ended, _ := renderWith(t, withErrors(api.AssertionError{Name: "text", Type: api.ErrorTypeRender, Operator: "contains", Value: "could not be evaluated, abort"}), failing)
 
 		require.NotNil(t, ended)
 		assert.Equal(t, engine.StatusPass(), ended.Status)
 	})
 
 	t.Run("another message: the test case fails, with the output in the assertion", func(t *testing.T) {
-		ended, _ := renderWith(t, withErrors(api.AssertionError{Name: "text", Phase: api.PhaseCrossplaneRender, Operator: "contains", Value: "something else"}), failing)
+		ended, _ := renderWith(t, withErrors(api.AssertionError{Name: "text", Type: api.ErrorTypeRender, Operator: "contains", Value: "something else"}), failing)
 
 		require.NotNil(t, ended)
 		assert.Equal(t, engine.StatusFail(), ended.Status)
@@ -810,7 +810,7 @@ func TestRunCrossplaneRender_ExpectsTheRenderToFail(t *testing.T) {
 	})
 
 	t.Run("only the assertions on the error run", func(t *testing.T) {
-		testCase := withErrors(anyError, api.AssertionError{Name: "text", Phase: api.PhaseCrossplaneRender, Operator: "is", Value: "crossplane: error: could not be evaluated, abort"})
+		testCase := withErrors(anyError, api.AssertionError{Name: "text", Type: api.ErrorTypeRender, Operator: "is", Value: "crossplane: error: could not be evaluated, abort"})
 		testCase.Assertions.Xprin = []api.AssertionXprin{{Name: "count", Type: "Count", Value: 1}}
 
 		ended, _ := renderWith(t, testCase, failing)
@@ -829,7 +829,7 @@ func TestRunCrossplaneRender_ExpectsTheRenderToFail(t *testing.T) {
 	})
 
 	t.Run("assertions on the error of validate only: a failed render fails the test case, as before", func(t *testing.T) {
-		ended, _ := renderWith(t, withErrors(api.AssertionError{Name: "validate fails", Phase: api.PhaseCrossplaneValidate}), failing)
+		ended, _ := renderWith(t, withErrors(api.AssertionError{Name: "validate fails", Type: api.ErrorTypeValidate}), failing)
 
 		require.NotNil(t, ended)
 		assert.Equal(t, engine.StatusFail(), ended.Status)
@@ -858,7 +858,7 @@ func TestRunAssertions_ErrorsFailWhenTheRenderSucceeded(t *testing.T) {
 	env.outputsDir = "/outputs"
 	require.NoError(t, r.fs.MkdirAll(env.outputsDir, 0o755))
 
-	testCase := api.TestCase{Name: "test", Assertions: api.Assertions{Errors: []api.AssertionError{{Name: "fails", Phase: api.PhaseCrossplaneRender}}}}
+	testCase := api.TestCase{Name: "test", Assertions: api.Assertions{Errors: []api.AssertionError{{Name: "fails", Type: api.ErrorTypeRender}}}}
 	result := engine.NewTestCaseResult("test", "", false, false, false, false, false)
 
 	require.Nil(t, r.runAssertions(env, testCase, result))
@@ -905,9 +905,9 @@ func TestRunCrossplaneValidate_ExpectsValidateToFail(t *testing.T) {
 		return result
 	}
 
-	fails := api.AssertionError{Name: "validate fails", Phase: api.PhaseCrossplaneValidate}
-	region := api.AssertionError{Name: "region", Phase: api.PhaseCrossplaneValidate, Operator: "contains", Value: "spec.region: Required value"}
-	team := api.AssertionError{Name: "team", Phase: api.PhaseCrossplaneValidate, Operator: "contains", Value: "spec.team"}
+	fails := api.AssertionError{Name: "validate fails", Type: api.ErrorTypeValidate}
+	region := api.AssertionError{Name: "region", Type: api.ErrorTypeValidate, Operator: "contains", Value: "spec.region: Required value"}
+	team := api.AssertionError{Name: "team", Type: api.ErrorTypeValidate, Operator: "contains", Value: "spec.team"}
 
 	t.Run("a failed validate that is expected: no failure, and the assertions pass", func(t *testing.T) {
 		result := run(t, true, fails, region)
@@ -979,8 +979,8 @@ func TestRunCrossplaneRender_RunsThePostTestHooksAfterAnExpectedFailure(t *testi
 		return r.runCrossplaneRender(env, testCase, nil, engine.NewTestCaseResult("test", "", false, false, false, false, false)), hooksRun
 	}
 
-	anyError := api.AssertionError{Name: "fails", Phase: api.PhaseCrossplaneRender}
-	otherMessage := api.AssertionError{Name: "other", Phase: api.PhaseCrossplaneRender, Operator: "contains", Value: "something else"}
+	anyError := api.AssertionError{Name: "fails", Type: api.ErrorTypeRender}
+	otherMessage := api.AssertionError{Name: "other", Type: api.ErrorTypeRender, Operator: "contains", Value: "something else"}
 
 	t.Run("the assertions pass: the hooks run, and the test case passes", func(t *testing.T) {
 		ended, hooksRun := run(t, "echo bye", false, anyError)
@@ -1029,8 +1029,8 @@ func TestRunCrossplaneRender_RunsThePostTestHooksAfterAnExpectedFailure(t *testi
 		assert.Equal(t, []string{`echo "[none]"`}, hooksRun)
 	})
 
-	t.Run("a phase that does not exist does not expect the render to fail: no hooks", func(t *testing.T) {
-		ended, hooksRun := run(t, "echo bye", false, api.AssertionError{Name: "typo", Phase: "rendr"})
+	t.Run("a type that does not exist does not expect the render to fail: no hooks", func(t *testing.T) {
+		ended, hooksRun := run(t, "echo bye", false, api.AssertionError{Name: "typo", Type: "rendr"})
 
 		require.NotNil(t, ended)
 		assert.Equal(t, engine.StatusFail(), ended.Status)
@@ -1039,7 +1039,7 @@ func TestRunCrossplaneRender_RunsThePostTestHooksAfterAnExpectedFailure(t *testi
 	})
 
 	t.Run("assertions on the error of validate do not expect the render to fail: no hooks", func(t *testing.T) {
-		ended, hooksRun := run(t, "echo bye", false, api.AssertionError{Name: "validate fails", Phase: api.PhaseCrossplaneValidate})
+		ended, hooksRun := run(t, "echo bye", false, api.AssertionError{Name: "validate fails", Type: api.ErrorTypeValidate})
 
 		require.NotNil(t, ended)
 		assert.Equal(t, engine.StatusFail(), ended.Status)
