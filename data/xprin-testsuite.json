@@ -9,13 +9,13 @@
           "type": "string",
           "description": "Descriptive name for the assertion (Required)"
         },
-        "phase": {
+        "type": {
           "type": "string",
           "enum": [
-            "render",
-            "validate"
+            "RenderError",
+            "ValidateError"
           ],
-          "description": "The phase that is expected to fail (Required)"
+          "description": "Type of error that is expected (Required)"
         },
         "operator": {
           "type": "string",
@@ -35,7 +35,7 @@
       "type": "object",
       "required": [
         "name",
-        "phase"
+        "type"
       ],
       "description": "AssertionError represents a single assertion on the error of a phase that is expected to fail."
     },

@@ -110,7 +110,7 @@ When `resource` is set, the runner uses the path of that resource’s rendered f
 
 ### Fields
 
-`name` and `phase` are required, `operator` and `value` are optional ([specification](testsuite-specification.md#assertionserrors)).
+`name` and `type` are required (`type` is `RenderError`, when the render fails, or `ValidateError`, when validate fails), `operator` and `value` are optional ([specification](testsuite-specification.md#assertionserrors)).
 
 `operator` and `value` go together. Without them, any failure of the phase passes. The output is the combined stdout and stderr of the command of the phase (`crossplane render`, or `crossplane resource validate`).
 
@@ -129,7 +129,7 @@ tests:
   assertions:
     errors:
     - name: "the render fails"
-      phase: render
+      type: RenderError
 ```
 
 A render that has to fail for a reason, with the message in `common` for all the test cases of the file:
@@ -143,7 +143,7 @@ common:
   assertions:
     errors:
     - name: "the existing resource could not be evaluated"
-      phase: render
+      type: RenderError
       operator: contains
       value: "could not be evaluated, abort"
 
@@ -170,7 +170,7 @@ tests:
   assertions:
     errors:
     - name: "validate rejects the key"
-      phase: validate
+      type: ValidateError
       operator: contains
       value: "spec.sshPublicKey: Unsupported value"
 ```

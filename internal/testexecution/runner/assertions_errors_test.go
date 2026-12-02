@@ -36,80 +36,80 @@ func TestExecuteErrorsAssertions(t *testing.T) {
 		wantMessage  string
 	}{
 		"any error passes": {
-			assertion:    api.AssertionError{Name: "fails", Phase: api.PhaseCrossplaneRender},
+			assertion:    api.AssertionError{Name: "fails", Type: api.ErrorTypeRender},
 			renderFailed: true,
 			wantStatus:   engine.StatusPass(),
 			wantMessage:  "the render failed",
 		},
 		"the render succeeded": {
-			assertion:   api.AssertionError{Name: "fails", Phase: api.PhaseCrossplaneRender},
+			assertion:   api.AssertionError{Name: "fails", Type: api.ErrorTypeRender},
 			wantStatus:  engine.StatusFail(),
 			wantMessage: "the render succeeded, but it was expected to fail",
 		},
 		"the render succeeded, with an operator": {
-			assertion:   api.AssertionError{Name: "fails", Phase: api.PhaseCrossplaneRender, Operator: "contains", Value: "got type"},
+			assertion:   api.AssertionError{Name: "fails", Type: api.ErrorTypeRender, Operator: "contains", Value: "got type"},
 			wantStatus:  engine.StatusFail(),
 			wantMessage: "the render succeeded, but it was expected to fail",
 		},
 		"contains": {
-			assertion:    api.AssertionError{Name: "text", Phase: api.PhaseCrossplaneRender, Operator: "contains", Value: "got type string"},
+			assertion:    api.AssertionError{Name: "text", Type: api.ErrorTypeRender, Operator: "contains", Value: "got type string"},
 			renderFailed: true,
 			wantStatus:   engine.StatusPass(),
 			wantMessage:  `the render failed, and its output contains "got type string"`,
 		},
 		"does not contain": {
-			assertion:    api.AssertionError{Name: "text", Phase: api.PhaseCrossplaneRender, Operator: "contains", Value: "could not be evaluated"},
+			assertion:    api.AssertionError{Name: "text", Type: api.ErrorTypeRender, Operator: "contains", Value: "could not be evaluated"},
 			renderFailed: true,
 			wantStatus:   engine.StatusFail(),
 			wantMessage:  `the render failed, but its output does not contain "could not be evaluated":` + "\n" + strings.TrimSpace(output),
 		},
 		"the same text, ignoring the whitespace around it": {
-			assertion:    api.AssertionError{Name: "exact", Phase: api.PhaseCrossplaneRender, Operator: "==", Value: "  " + strings.TrimSpace(output)},
+			assertion:    api.AssertionError{Name: "exact", Type: api.ErrorTypeRender, Operator: "==", Value: "  " + strings.TrimSpace(output)},
 			renderFailed: true,
 			wantStatus:   engine.StatusPass(),
 			wantMessage:  "the render failed, and its output is",
 		},
 		"is, the same as ==": {
-			assertion:    api.AssertionError{Name: "exact", Phase: api.PhaseCrossplaneRender, Operator: "is", Value: strings.TrimSpace(output)},
+			assertion:    api.AssertionError{Name: "exact", Type: api.ErrorTypeRender, Operator: "is", Value: strings.TrimSpace(output)},
 			renderFailed: true,
 			wantStatus:   engine.StatusPass(),
 			wantMessage:  "the render failed, and its output is",
 		},
 		"not the same text": {
-			assertion:    api.AssertionError{Name: "exact", Phase: api.PhaseCrossplaneRender, Operator: "==", Value: "got type string"},
+			assertion:    api.AssertionError{Name: "exact", Type: api.ErrorTypeRender, Operator: "==", Value: "got type string"},
 			renderFailed: true,
 			wantStatus:   engine.StatusFail(),
 			wantMessage:  "the render failed, but its output is not",
 		},
 		"an operator without a value": {
-			assertion:    api.AssertionError{Name: "x", Phase: api.PhaseCrossplaneRender, Operator: "contains"},
+			assertion:    api.AssertionError{Name: "x", Type: api.ErrorTypeRender, Operator: "contains"},
 			renderFailed: true,
 			wantStatus:   engine.StatusError(),
 			wantMessage:  "requires operator and value together, or neither",
 		},
 		"a value without an operator": {
-			assertion:    api.AssertionError{Name: "x", Phase: api.PhaseCrossplaneRender, Value: "text"},
+			assertion:    api.AssertionError{Name: "x", Type: api.ErrorTypeRender, Value: "text"},
 			renderFailed: true,
 			wantStatus:   engine.StatusError(),
 			wantMessage:  "requires operator and value together, or neither",
 		},
 		"an operator it does not have": {
-			assertion:    api.AssertionError{Name: "x", Phase: api.PhaseCrossplaneRender, Operator: "starts", Value: "text"},
+			assertion:    api.AssertionError{Name: "x", Type: api.ErrorTypeRender, Operator: "starts", Value: "text"},
 			renderFailed: true,
 			wantStatus:   engine.StatusError(),
 			wantMessage:  "unsupported operator: starts",
 		},
 		"matches is not an operator": {
-			assertion:    api.AssertionError{Name: "x", Phase: api.PhaseCrossplaneRender, Operator: "matches", Value: "got type"},
+			assertion:    api.AssertionError{Name: "x", Type: api.ErrorTypeRender, Operator: "matches", Value: "got type"},
 			renderFailed: true,
 			wantStatus:   engine.StatusError(),
 			wantMessage:  "unsupported operator: matches",
 		},
-		"a phase it does not have": {
-			assertion:    api.AssertionError{Name: "x", Phase: "setup"},
+		"a type it does not have": {
+			assertion:    api.AssertionError{Name: "x", Type: "setup"},
 			renderFailed: true,
 			wantStatus:   engine.StatusError(),
-			wantMessage:  `unsupported phase: "setup"`,
+			wantMessage:  `unsupported type: "setup"`,
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -126,8 +126,8 @@ func TestExecuteErrorsAssertions(t *testing.T) {
 
 	t.Run("one result for each assertion, in order", func(t *testing.T) {
 		results := executeAssertionsErrors([]api.AssertionError{
-			{Name: "first", Phase: api.PhaseCrossplaneRender},
-			{Name: "second", Phase: api.PhaseCrossplaneRender, Operator: "contains", Value: "nope"},
+			{Name: "first", Type: api.ErrorTypeRender},
+			{Name: "second", Type: api.ErrorTypeRender, Operator: "contains", Value: "nope"},
 		}, &engine.TestCaseResult{HasFailedRender: true, RawRenderOutput: []byte(output)})
 
 		require.Len(t, results, 2)
@@ -151,31 +151,31 @@ func TestExecuteErrorsAssertions_Validate(t *testing.T) {
 		wantMessage string
 	}{
 		"it failed": {
-			assertion:   api.AssertionError{Name: "fails", Phase: api.PhaseCrossplaneValidate},
+			assertion:   api.AssertionError{Name: "fails", Type: api.ErrorTypeValidate},
 			result:      engine.TestCaseResult{HasFailedValidate: true, RawValidateOutput: []byte(output)},
 			wantStatus:  engine.StatusPass(),
 			wantMessage: "validate failed",
 		},
 		"it failed, with the output": {
-			assertion:   api.AssertionError{Name: "region", Phase: api.PhaseCrossplaneValidate, Operator: "contains", Value: "spec.region: Required value"},
+			assertion:   api.AssertionError{Name: "region", Type: api.ErrorTypeValidate, Operator: "contains", Value: "spec.region: Required value"},
 			result:      engine.TestCaseResult{HasFailedValidate: true, RawValidateOutput: []byte(output)},
 			wantStatus:  engine.StatusPass(),
 			wantMessage: `validate failed, and its output contains "spec.region: Required value"`,
 		},
 		"it failed, with another output": {
-			assertion:   api.AssertionError{Name: "team", Phase: api.PhaseCrossplaneValidate, Operator: "contains", Value: "spec.team"},
+			assertion:   api.AssertionError{Name: "team", Type: api.ErrorTypeValidate, Operator: "contains", Value: "spec.team"},
 			result:      engine.TestCaseResult{HasFailedValidate: true, RawValidateOutput: []byte(output)},
 			wantStatus:  engine.StatusFail(),
 			wantMessage: `validate failed, but its output does not contain "spec.team":`,
 		},
 		"it succeeded": {
-			assertion:   api.AssertionError{Name: "fails", Phase: api.PhaseCrossplaneValidate},
+			assertion:   api.AssertionError{Name: "fails", Type: api.ErrorTypeValidate},
 			result:      engine.TestCaseResult{Outputs: engine.Outputs{Validate: &validated}},
 			wantStatus:  engine.StatusFail(),
 			wantMessage: "validate succeeded, but it was expected to fail",
 		},
 		"it did not run: no CRDs, or the render failed": {
-			assertion:   api.AssertionError{Name: "fails", Phase: api.PhaseCrossplaneValidate},
+			assertion:   api.AssertionError{Name: "fails", Type: api.ErrorTypeValidate},
 			result:      engine.TestCaseResult{},
 			wantStatus:  engine.StatusFail(),
 			wantMessage: "validate did not run, but it was expected to fail",
@@ -200,7 +200,7 @@ func TestExecuteErrorsAssertions_SkippedRender(t *testing.T) {
 	result := engine.NewTestCaseResult("test", "", false, false, false, false, false)
 	result.Outputs.HasSkippedRender = true
 
-	got := executeAssertionError(api.AssertionError{Name: "fails", Phase: api.PhaseCrossplaneRender}, result)
+	got := executeAssertionError(api.AssertionError{Name: "fails", Type: api.ErrorTypeRender}, result)
 
 	assert.Equal(t, engine.StatusError(), got.Status)
 	assert.Equal(t, "options.skip-render: the render is skipped, there is nothing to assert on", got.Message)
@@ -209,7 +209,7 @@ func TestExecuteErrorsAssertions_SkippedRender(t *testing.T) {
 // An assertion on the error of a phase that options skip is an error of the assertion, which is reported with [!]: there is
 // nothing to assert on, and neither "it did not run" nor "it succeeded" would be true of what the test case asked for.
 func TestExecuteErrorsAssertions_SkippedPhase(t *testing.T) {
-	assertion := api.AssertionError{Name: "fails", Phase: api.PhaseCrossplaneValidate}
+	assertion := api.AssertionError{Name: "fails", Type: api.ErrorTypeValidate}
 
 	t.Run("validate is skipped by options.skip-validate", func(t *testing.T) {
 		result := engine.NewTestCaseResult("test", "", false, false, false, false, false)
@@ -226,7 +226,7 @@ func TestExecuteErrorsAssertions_SkippedPhase(t *testing.T) {
 		result.Outputs.HasSkippedValidate = true
 		result.HasFailedRender = true
 
-		got := executeAssertionError(api.AssertionError{Name: "fails", Phase: api.PhaseCrossplaneRender}, result)
+		got := executeAssertionError(api.AssertionError{Name: "fails", Type: api.ErrorTypeRender}, result)
 
 		assert.Equal(t, engine.StatusPass(), got.Status)
 	})

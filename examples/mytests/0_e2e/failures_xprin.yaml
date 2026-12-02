@@ -38,9 +38,9 @@ tests:
   assertions:
     errors:
     - name: "The render fails"
-      phase: render
+      type: RenderError
     - name: "The message is the one of another error"
-      phase: render
+      type: RenderError
       operator: contains
       value: "could not be evaluated, abort"
 
@@ -50,7 +50,7 @@ tests:
   assertions:
     errors:
     - name: "The render fails"
-      phase: render
+      type: RenderError
 
 - name: "Errors: validate fails, but not with the expected message"
   inputs:
@@ -61,9 +61,9 @@ tests:
   assertions:
     errors:
     - name: "Validate fails"
-      phase: validate
+      type: ValidateError
     - name: "The message is the one of another error"
-      phase: validate
+      type: ValidateError
       operator: contains
       value: "spec.team: Required value"
 
@@ -76,7 +76,7 @@ tests:
   assertions:
     errors:
     - name: "Validate fails"
-      phase: validate
+      type: ValidateError
 
 - name: "Errors: validate does not run, because there are no CRDs"
   inputs:
@@ -84,7 +84,7 @@ tests:
   assertions:
     errors:
     - name: "Validate fails"
-      phase: validate
+      type: ValidateError
 
 - name: "Assertions about the render, with options.skip-render (an error of each assertion)"
   options:
@@ -101,7 +101,7 @@ tests:
       expected: golden_skip_render.yaml
     errors:
     - name: "The render fails"
-      phase: render
+      type: RenderError
 
 - name: "Errors: validate does not run, because of options.skip-validate (an error of the assertion)"
   options:
@@ -118,7 +118,7 @@ tests:
       value: 2
     errors:
     - name: "Validate fails"
-      phase: validate
+      type: ValidateError
 
 # Validation failures
 - name: "Validation failure (missing CRD)"
@@ -295,7 +295,7 @@ tests:
   assertions:
     errors:
     - name: "The render fails"
-      phase: render
+      type: RenderError
   hooks:
     post-test:
     - name: "Post-test hook with a guard on the output of the render (it runs, there is none)"
